@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+
+{% block title %}仪表板 - 学生学业数据分析系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="fas fa-home me-2"></i>教师仪表板
+    </h1>
+</div>
+
+<!-- 统计卡片行 -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card stat-card-primary">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col mr-2">
+                        <div class="stat-title">授课课程</div>
+                        <div class="stat-value">{{ total_courses }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-chalkboard-teacher stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card stat-card-success">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col mr-2">
+                        <div class="stat-title">学生总数</div>
+                        <div class="stat-value">{{ total_students }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-user-graduate stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card stat-card-warning">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col mr-2">
+                        <div class="stat-title">待批改作业</div>
+                        <div class="stat-value">{{ pending_homeworks }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-clipboard-check stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card stat-card-danger">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col mr-2">
+                        <div class="stat-title">高风险预警</div>
+                        <div class="stat-value">{{ high_risk_warnings }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-exclamation-triangle stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 图表和列表 -->
+<div class="row">
+    <!-- 预警统计 -->
+    <div class="col-xl-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-bar me-2"></i>风险预警统计
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="height: 250px;">
+                    <canvas id="warningChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 近期预警 -->
+    <div class="col-xl-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-bell me-2"></i>近期预警记录
+            </div>
+            <div class="card-body">
+                {% if recent_warnings %}
+                <div class="list-group list-group-flush">
+                    {% for warning in recent_warnings %}
+                    <div class="list-group-item px-0 py-3 border-bottom">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">
+                                {% if warning.warning_level == 'high' %}
+                                <span class="badge bg-danger me-2">高风险</span>
+                                {% elif warning.warning_level == 'medium' %}
+                                <span class="badge bg-warning text-dark me-2">中风险</span>
+                                {% else %}
+                                <span class="badge bg-info me-2">低风险</span>
+                                {% endif %}
+                                {{ warning.title }}
+                            </h6>
+                            <small class="text-muted">
+                                {{ warning.created_at.strftime('%m-%d %H:%M') }}
+                            </small>
+                        </div>
+                        <p class="mb-1 text-muted small">{{ warning.description }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="mt-3 text-center">
+                    <a href="{{ url_for('analysis.warning_analysis') }}" class="btn btn-link">
+                        查看全部预警 <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-bell-slash"></i>
+                    <h5>暂无预警记录</h5>
+                    <p class="text-muted">系统运行良好，没有发现需要关注的预警信息</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 快捷操作 -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-tools me-2"></i>快捷操作
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('data_management.students') }}" class="btn btn-outline-primary w-100 py-3">
+                            <i class="fas fa-user-graduate d-block mb-2 fa-2x"></i>
+                            学生列表
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('analysis.grade_analysis') }}" class="btn btn-outline-success w-100 py-3">
+                            <i class="fas fa-chart-line d-block mb-2 fa-2x"></i>
+                            成绩分析
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('analysis.warning_analysis') }}" class="btn btn-outline-danger w-100 py-3">
+                            <i class="fas fa-exclamation-triangle d-block mb-2 fa-2x"></i>
+                            预警管理
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('analysis.reports') }}" class="btn btn-outline-info w-100 py-3">
+                            <i class="fas fa-file-alt d-block mb-2 fa-2x"></i>
+                            报表生成
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 预警统计柱状图
+    var warningCtx = document.getElementById('warningChart').getContext('2d');
+    var warningChart = new Chart(warningCtx, {
+        type: 'bar',
+        data: {
+            labels: ['高风险', '中风险', '低风险'],
+            datasets: [{
+                label: '预警数量',
+                data: [
+                    {{ high_risk_warnings }},
+                    {{ medium_risk_warnings }},
+                    0
+                ],
+                backgroundColor: [
+                    '#e74a3b',  // 高风险 - 红色
+                    '#f6c23e',  // 中风险 - 黄色
+                    '#36b9cc'   // 低风险 - 青色
+                ],
+                borderWidth: 0,
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

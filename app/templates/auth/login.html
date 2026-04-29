@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% set no_sidebar = true %}
+
+{% block title %}登录 - 学生学业数据分析系统{% endblock %}
+
+{% block full_content %}
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-header">
+            <i class="fas fa-graduation-cap fa-3x mb-3"></i>
+            <h1 class="login-title">学生学业数据分析系统</h1>
+            <p class="login-subtitle">Student Academic Data Analysis System</p>
+        </div>
+        <div class="login-body">
+            <form method="POST" action="{{ url_for('auth.login') }}" class="needs-validation" novalidate>
+                <div class="mb-4">
+                    <label for="username" class="form-label">
+                        <i class="fas fa-user me-2"></i>用户名
+                    </label>
+                    <input type="text" class="form-control form-control-lg" id="username" name="username" 
+                           placeholder="请输入用户名" required>
+                    <div class="invalid-feedback">
+                        请输入用户名
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="password" class="form-label">
+                        <i class="fas fa-lock me-2"></i>密码
+                    </label>
+                    <input type="password" class="form-control form-control-lg" id="password" name="password" 
+                           placeholder="请输入密码" required>
+                    <div class="invalid-feedback">
+                        请输入密码
+                    </div>
+                </div>
+                
+                <div class="mb-4 form-check">
+                    <input type="checkbox" class="form-check-input" id="remember" name="remember">
+                    <label class="form-check-label" for="remember">
+                        记住我
+                    </label>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-lg w-100">
+                    <i class="fas fa-sign-in-alt me-2"></i>登录
+                </button>
+            </form>
+            
+            <hr class="my-4">
+            
+            <div class="text-center text-muted small">
+                <p class="mb-2">
+                    <i class="fas fa-info-circle me-1"></i>默认账户
+                </p>
+                <p class="mb-1">
+                    <strong>管理员：</strong>admin / admin123
+                </p>
+                <p class="mb-0">
+                    <strong>说明：</strong>登录后可导入学生、课程、成绩等数据
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
