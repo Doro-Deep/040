@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}编辑用户 - 学生学业数据分析系统{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <h1 class="page-title mb-0">
+        <i class="fas fa-user-edit me-2"></i>编辑用户
+    </h1>
+    <a href="{{ url_for('auth.user_list') }}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-2"></i>返回用户列表
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-xl-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-user me-2"></i>用户信息
+                {% if user.has_role('admin') %}
+                <span class="badge bg-danger float-end">管理员</span>
+                {% elif user.has_role('teacher') %}
+                <span class="badge bg-primary float-end">教师</span>
+                {% else %}
+                <span class="badge bg-secondary float-end">学生</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('auth.edit_user', user_id=user.id) }}" class="needs-validation" novalidate>
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="username" class="form-label">
+                                <span class="text-danger">*</span> 用户名
+                            </label>
+                            <input type="text" class="form-control" id="username" name="username" 
+                                   value="{{ user.username }}" placeholder="请输入用户名" required>
+                            <div class="invalid-feedback">
+                                请输入用户名
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="name" class="form-label">
+                                <span class="text-danger">*</span> 姓名
+                            </label>
+                            <input type="text" class="form-control" id="name" name="name" 
+                                   value="{{ user.name }}" placeholder="请输入真实姓名" required>
+                            <div class="invalid-feedback">
+                                请输入姓名
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">
+                                <span class="text-danger">*</span> 邮箱
+                            </label>
+                            <input type="email" class="form-control" id="email" name="email" 
+                                   value="{{ user.email }}" placeholder="请输入邮箱地址" required>
+                            <div class="invalid-feedback">
+                                请输入有效的邮箱地址
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="role" class="form-label">
+                                <span class="text-danger">*</span> 用户角色
+                            </label>
+                            <select class="form-select" id="role" name="role" required 
+                                    {% if user.id == current_user.id %}disabled{% endif %}>
+                                <option value="student" {% if user.has_role('student') %}selected{% endif %}>学生</option>
+                                <option value="teacher" {% if user.has_role('teacher') %}selected{% endif %}>教师</option>
+                                <option value="admin" {% if user.has_role('admin') %}selected{% endif %}>管理员</option>
+                            </select>
+                            {% if user.id == current_user.id %}
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                不能修改当前登录用户的角色
+                            </small>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="card bg-light mb-4">
+                        <div class="card-header py-2">
+                            <h6 class="mb-0">
+                                <i class="fas fa-key me-2"></i>修改密码（留空则不修改）
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label for="new_password" class="form-label">
+                                        新密码
+                                    </label>
+                                    <input type="password" class="form-control" id="new_password" name="new_password" 
+                                           placeholder="请输入新密码（留空则不修改）">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="confirm_new_password" class="form-label">
+                                        确认新密码
+                                    </label>
+                                    <input type="password" class="form-control" id="confirm_new_password" 
+                                           name="confirm_new_password" placeholder="请再次输入新密码">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                <strong>提示：</strong>用户创建时间：{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}，
+                                最后更新时间：{{ user.updated_at.strftime('%Y-%m-%d %H:%M') if user.updated_at else '未更新' }}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mt-4">
+                        <div class="col-12 text-end">
+                            <a href="{{ url_for('auth.user_list') }}" class="btn btn-outline-secondary me-2">
+                                <i class="fas fa-times me-2"></i>取消
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>保存修改
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 用户信息概览 -->
+    <div class="col-xl-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-info-circle me-2"></i>用户概览
+            </div>
+            <div class="card-body text-center">
+                <div class="user-avatar mx-auto mb-3" style="width: 5rem; height: 5rem; font-size: 2rem;">
+                    {{ user.name[0] if user.name else 'U' }}
+                </div>
+                <h5 class="mb-1">{{ user.name }}</h5>
+                <p class="text-muted mb-2">@{{ user.username }}</p>
+                <div class="mb-3">
+                    {% if user.has_role('admin') %}
+                    <span class="badge bg-danger">管理员</span>
+                    {% elif user.has_role('teacher') %}
+                    <span class="badge bg-primary">教师</span>
+                    {% else %}
+                    <span class="badge bg-secondary">学生</span>
+                    {% endif %}
+                </div>
+                <div class="text-muted small mb-0">
+                    <p class="mb-1"><i class="fas fa-envelope me-1"></i>{{ user.email }}</p>
+                    <p class="mb-0"><i class="fas fa-calendar me-1"></i>创建于 {{ user.created_at.strftime('%Y-%m-%d') }}</p>
+                </div>
+            </div>
+        </div>
+        
+        {% if user.id != current_user.id %}
+        <div class="card mt-4 border-danger">
+            <div class="card-header bg-danger text-white">
+                <i class="fas fa-exclamation-triangle me-2"></i>危险操作
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">
+                    删除用户将永久移除该用户的所有数据，此操作不可恢复。
+                </p>
+                <form method="POST" action="{{ url_for('auth.delete_user', user_id=user.id) }}" 
+                      onsubmit="return confirm('确定要删除该用户吗？此操作不可恢复！');">
+                    <button type="submit" class="btn btn-danger w-100">
+                        <i class="fas fa-trash me-2"></i>删除用户
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 密码确认验证
+    document.getElementById('confirm_new_password').addEventListener('input', function() {
+        var password = document.getElementById('new_password').value;
+        var confirm_password = this.value;
+        
+        if (password !== confirm_password && confirm_password !== '') {
+            this.setCustomValidity('两次输入的密码不一致');
+        } else {
+            this.setCustomValidity('');
+        }
+    });
+</script>
+{% endblock %}

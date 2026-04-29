@@ -1,0 +1,409 @@
+{% extends "base.html" %}
+
+{% block title %}数据管理 - 学生学业数据分析系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="fas fa-database me-2"></i>数据管理
+    </h1>
+</div>
+
+<!-- 数据统计卡片 -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card stat-card-primary">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col mr-2">
+                        <div class="stat-title">学生数据</div>
+                        <div class="stat-value">{{ stats.students }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-user-graduate stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card stat-card-success">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col mr-2">
+                        <div class="stat-title">课程数据</div>
+                        <div class="stat-value">{{ stats.courses }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-book stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card stat-card-warning">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col mr-2">
+                        <div class="stat-title">成绩数据</div>
+                        <div class="stat-value">{{ stats.grades }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-chart-line stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card stat-card-info">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col mr-2">
+                        <div class="stat-title">签到数据</div>
+                        <div class="stat-value">{{ stats.attendances }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-calendar-check stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 数据管理入口 -->
+<div class="row">
+    <div class="col-xl-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-upload me-2"></i>数据导入
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>支持的格式：</strong>CSV (.csv) 和 Excel (.xlsx, .xls)
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="card bg-light border-0">
+                            <div class="card-body text-center py-4">
+                                <i class="fas fa-user-graduate fa-3x text-primary mb-3"></i>
+                                <h6 class="mb-2">学生数据</h6>
+                                <p class="text-muted small mb-3">导入学生基本信息</p>
+                                <form method="POST" action="{{ url_for('data_management.import_students_data') }}" 
+                                      enctype="multipart/form-data">
+                                    <input type="file" name="file" accept=".csv,.xlsx,.xls" class="form-control form-control-sm mb-2" required>
+                                    <button type="submit" class="btn btn-primary btn-sm">
+                                        <i class="fas fa-upload me-1"></i>导入
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <div class="card bg-light border-0">
+                            <div class="card-body text-center py-4">
+                                <i class="fas fa-book fa-3x text-success mb-3"></i>
+                                <h6 class="mb-2">课程数据</h6>
+                                <p class="text-muted small mb-3">导入课程基本信息</p>
+                                <form method="POST" action="{{ url_for('data_management.import_courses_data') }}" 
+                                      enctype="multipart/form-data">
+                                    <input type="file" name="file" accept=".csv,.xlsx,.xls" class="form-control form-control-sm mb-2" required>
+                                    <button type="submit" class="btn btn-success btn-sm">
+                                        <i class="fas fa-upload me-1"></i>导入
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <div class="card bg-light border-0">
+                            <div class="card-body text-center py-4">
+                                <i class="fas fa-chart-line fa-3x text-warning mb-3"></i>
+                                <h6 class="mb-2">成绩数据</h6>
+                                <p class="text-muted small mb-3">导入学生成绩信息</p>
+                                <form method="POST" action="{{ url_for('data_management.import_grades_data') }}" 
+                                      enctype="multipart/form-data">
+                                    <input type="file" name="file" accept=".csv,.xlsx,.xls" class="form-control form-control-sm mb-2" required>
+                                    <button type="submit" class="btn btn-warning btn-sm text-white">
+                                        <i class="fas fa-upload me-1"></i>导入
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <div class="card bg-light border-0">
+                            <div class="card-body text-center py-4">
+                                <i class="fas fa-calendar-check fa-3x text-info mb-3"></i>
+                                <h6 class="mb-2">签到数据</h6>
+                                <p class="text-muted small mb-3">导入学生签到信息</p>
+                                <form method="POST" action="{{ url_for('data_management.import_attendances_data') }}" 
+                                      enctype="multipart/form-data">
+                                    <input type="file" name="file" accept=".csv,.xlsx,.xls" class="form-control form-control-sm mb-2" required>
+                                    <button type="submit" class="btn btn-info btn-sm text-white">
+                                        <i class="fas fa-upload me-1"></i>导入
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 数据列表入口 -->
+    <div class="col-xl-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-list me-2"></i>数据列表
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <a href="{{ url_for('data_management.students') }}" class="list-group-item list-group-item-action py-3">
+                        <div class="d-flex w-100 justify-content-between align-items-center">
+                            <div class="d-flex align-items-center">
+                                <div class="me-3">
+                                    <i class="fas fa-user-graduate fa-2x text-primary"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-1">学生管理</h6>
+                                    <p class="text-muted small mb-0">查看和管理学生信息，支持搜索和导出</p>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <span class="badge bg-primary rounded-pill me-2">{{ stats.students }}</span>
+                                <i class="fas fa-chevron-right text-muted"></i>
+                            </div>
+                        </div>
+                    </a>
+                    
+                    <a href="{{ url_for('data_management.courses') }}" class="list-group-item list-group-item-action py-3">
+                        <div class="d-flex w-100 justify-content-between align-items-center">
+                            <div class="d-flex align-items-center">
+                                <div class="me-3">
+                                    <i class="fas fa-book fa-2x text-success"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-1">课程管理</h6>
+                                    <p class="text-muted small mb-0">查看和管理课程信息，支持搜索和导出</p>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <span class="badge bg-success rounded-pill me-2">{{ stats.courses }}</span>
+                                <i class="fas fa-chevron-right text-muted"></i>
+                            </div>
+                        </div>
+                    </a>
+                    
+                    <a href="{{ url_for('data_management.grades') }}" class="list-group-item list-group-item-action py-3">
+                        <div class="d-flex w-100 justify-content-between align-items-center">
+                            <div class="d-flex align-items-center">
+                                <div class="me-3">
+                                    <i class="fas fa-chart-line fa-2x text-warning"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-1">成绩管理</h6>
+                                    <p class="text-muted small mb-0">查看和管理学生成绩，支持搜索和导出</p>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <span class="badge bg-warning rounded-pill me-2">{{ stats.grades }}</span>
+                                <i class="fas fa-chevron-right text-muted"></i>
+                            </div>
+                        </div>
+                    </a>
+                    
+                    <a href="{{ url_for('data_management.attendances') }}" class="list-group-item list-group-item-action py-3">
+                        <div class="d-flex w-100 justify-content-between align-items-center">
+                            <div class="d-flex align-items-center">
+                                <div class="me-3">
+                                    <i class="fas fa-calendar-check fa-2x text-info"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-1">签到管理</h6>
+                                    <p class="text-muted small mb-0">查看和管理学生签到记录，支持搜索和导出</p>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <span class="badge bg-info rounded-pill me-2">{{ stats.attendances }}</span>
+                                <i class="fas fa-chevron-right text-muted"></i>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 导入日志 -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="fas fa-history me-2"></i>近期导入记录
+            </div>
+            <div class="card-body">
+                {% if recent_imports %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>类型</th>
+                                <th>文件名</th>
+                                <th>成功</th>
+                                <th>失败</th>
+                                <th>时间</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in recent_imports %}
+                            <tr>
+                                <td>
+                                    {% if log.data_type == 'student' %}
+                                    <span class="badge bg-primary">学生</span>
+                                    {% elif log.data_type == 'course' %}
+                                    <span class="badge bg-success">课程</span>
+                                    {% elif log.data_type == 'grade' %}
+                                    <span class="badge bg-warning">成绩</span>
+                                    {% elif log.data_type == 'attendance' %}
+                                    <span class="badge bg-info">签到</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">{{ log.data_type }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="small">{{ log.file_name }}</td>
+                                <td><span class="text-success">{{ log.success_records }}</span></td>
+                                <td><span class="text-danger">{{ log.failed_records }}</span></td>
+                                <td class="small text-muted">{{ log.created_at.strftime('%m-%d %H:%M') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state py-3">
+                    <i class="fas fa-history text-muted"></i>
+                    <p class="text-muted mb-0">暂无导入记录</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 导入格式说明 -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-file-alt me-2"></i>导入文件格式说明
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-4">
+                        <h6 class="mb-2"><i class="fas fa-user-graduate text-primary me-2"></i>学生数据格式</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>列名</th>
+                                        <th>说明</th>
+                                        <th>必填</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>学号/student_id</td><td>学生学号</td><td class="text-danger">是</td></tr>
+                                    <tr><td>姓名/name</td><td>学生姓名</td><td class="text-danger">是</td></tr>
+                                    <tr><td>性别/gender</td><td>性别</td><td>否</td></tr>
+                                    <tr><td>班级/class_name</td><td>班级</td><td>否</td></tr>
+                                    <tr><td>专业/major</td><td>专业</td><td>否</td></tr>
+                                    <tr><td>学院/college</td><td>学院</td><td>否</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6 mb-4">
+                        <h6 class="mb-2"><i class="fas fa-book text-success me-2"></i>课程数据格式</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>列名</th>
+                                        <th>说明</th>
+                                        <th>必填</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>课程代码/course_code</td><td>课程代码</td><td class="text-danger">是</td></tr>
+                                    <tr><td>课程名称/course_name</td><td>课程名称</td><td class="text-danger">是</td></tr>
+                                    <tr><td>学分/credits</td><td>学分</td><td class="text-danger">是</td></tr>
+                                    <tr><td>授课教师/teacher_name</td><td>授课教师</td><td>否</td></tr>
+                                    <tr><td>学期/semester</td><td>学期</td><td>否</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6 mb-4">
+                        <h6 class="mb-2"><i class="fas fa-chart-line text-warning me-2"></i>成绩数据格式</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>列名</th>
+                                        <th>说明</th>
+                                        <th>必填</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>学号/student_id</td><td>学生学号</td><td class="text-danger">是</td></tr>
+                                    <tr><td>课程代码/course_code</td><td>课程代码</td><td class="text-danger">是</td></tr>
+                                    <tr><td>平时成绩/regular_score</td><td>平时成绩</td><td>否</td></tr>
+                                    <tr><td>期中成绩/midterm_score</td><td>期中成绩</td><td>否</td></tr>
+                                    <tr><td>期末成绩/final_score</td><td>期末成绩</td><td>否</td></tr>
+                                    <tr><td>总成绩/total_score</td><td>总成绩</td><td>否</td></tr>
+                                    <tr><td>学期/semester</td><td>学期</td><td>否</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <small class="text-muted">
+                            提示：系统会自动根据平时30%、期中30%、期末40%计算总成绩和绩点
+                        </small>
+                    </div>
+                    
+                    <div class="col-md-6 mb-4">
+                        <h6 class="mb-2"><i class="fas fa-calendar-check text-info me-2"></i>签到数据格式</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>列名</th>
+                                        <th>说明</th>
+                                        <th>必填</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>学号/student_id</td><td>学生学号</td><td class="text-danger">是</td></tr>
+                                    <tr><td>课程代码/course_code</td><td>课程代码</td><td class="text-danger">是</td></tr>
+                                    <tr><td>签到日期/attendance_date</td><td>签到日期</td><td class="text-danger">是</td></tr>
+                                    <tr><td>签到状态/status</td><td>present/absent/late/leave 或 出勤/缺勤/迟到/请假</td><td>否</td></tr>
+                                    <tr><td>学习时长/duration</td><td>学习时长（分钟）</td><td>否</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

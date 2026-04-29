@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}学生管理 - 学生学业数据分析系统{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1 class="page-title mb-0">
+            <i class="fas fa-user-graduate me-2"></i>学生管理
+        </h1>
+        <small class="text-muted">共 {{ pagination.total }} 条记录</small>
+    </div>
+    <div class="d-flex gap-2">
+        <form method="GET" action="{{ url_for('data_management.export_students_data') }}" style="display: inline;">
+            {% if search %}
+            <input type="hidden" name="search" value="{{ search }}">
+            {% endif %}
+            <button type="submit" class="btn btn-outline-success">
+                <i class="fas fa-download me-2"></i>导出
+            </button>
+        </form>
+        <a href="{{ url_for('data_management.index') }}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>返回
+        </a>
+    </div>
+</div>
+
+<!-- 搜索和导入 -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <form method="GET" action="{{ url_for('data_management.students') }}">
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="fas fa-search"></i>
+                        </span>
+                        <input type="text" class="form-control" name="search" 
+                               placeholder="搜索学生姓名、学号、班级、专业..."
+                               value="{{ search if search else '' }}">
+                        <button class="btn btn-primary" type="submit">搜索</button>
+                        {% if search %}
+                        <a href="{{ url_for('data_management.students') }}" class="btn btn-outline-secondary">
+                            清除
+                        </a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+            <div class="col-md-6 text-end">
+                <form method="POST" action="{{ url_for('data_management.import_students_data') }}" 
+                      enctype="multipart/form-data" class="d-inline-flex gap-2">
+                    <input type="file" name="file" accept=".csv,.xlsx,.xls" class="form-control form-control-sm" required style="max-width: 250px;">
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="fas fa-upload me-1"></i>导入
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 学生列表 -->
+<div class="card">
+    <div class="card-header">
+        <i class="fas fa-list me-2"></i>学生列表
+    </div>
+    <div class="card-body">
+        {% if students %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>学号</th>
+                        <th>姓名</th>
+                        <th>性别</th>
+                        <th>班级</th>
+                        <th>专业</th>
+                        <th>学院</th>
+                        <th>年级</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>
+                            <code>{{ student.student_id }}</code>
+                        </td>
+                        <td>
+                            <strong>{{ student.name }}</strong>
+                        </td>
+                        <td>
+                            {% if student.gender == '男' %}
+                            <span class="badge bg-primary">男</span>
+                            {% elif student.gender == '女' %}
+                            <span class="badge bg-danger">女</span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ student.class_name or '-' }}</td>
+                        <td>{{ student.major or '-' }}</td>
+                        <td>{{ student.college or '-' }}</td>
+                        <td>{{ student.grade or '-' }}</td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="{{ url_for('data_management.student_detail', student_id=student.id) }}" 
+                                   class="btn btn-sm btn-outline-info">
+                                    <i class="fas fa-eye me-1"></i>详情
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- 分页 -->
+        {% if pagination.pages > 1 %}
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center mb-0">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('data_management.students', page=pagination.prev_num, search=search) }}">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="fas fa-chevron-left"></i></span>
+                </li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages(left_edge=2, left_current=2, right_current=3, right_edge=2) %}
+                    {% if page_num %}
+                        {% if page_num == pagination.page %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% else %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('data_management.students', page=page_num, search=search) }}">
+                                {{ page_num }}
+                            </a>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">...</span>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('data_management.students', page=pagination.next_num, search=search) }}">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="fas fa-chevron-right"></i></span>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-user-graduate"></i>
+            <h5>暂无学生数据</h5>
+            <p class="text-muted">
+                {% if search %}
+                没有找到匹配的学生，请尝试其他搜索条件
+                {% else %}
+                点击上方"导入"按钮上传学生数据文件
+                {% endif %}
+            </p>
+            {% if not search %}
+            <p class="text-muted small mb-0">
+                支持的格式：CSV (.csv) 和 Excel (.xlsx, .xls)
+            </p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 导入格式说明 -->
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="fas fa-info-circle me-2"></i>导入格式说明
+    </div>
+    <div class="card-body">
+        <div class="alert alert-info mb-0">
+            <h6 class="alert-heading"><i class="fas fa-lightbulb me-2"></i>导入文件格式</h6>
+            <p class="mb-1 small">
+                <strong>必填列：</strong>学号、姓名
+            </p>
+            <p class="mb-0 small">
+                <strong>可选列：</strong>性别、班级、专业、学院、年级、电话、邮箱、地址
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}用户管理 - 学生学业数据分析系统{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <h1 class="page-title mb-0">
+        <i class="fas fa-users me-2"></i>用户管理
+    </h1>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary">
+        <i class="fas fa-user-plus me-2"></i>添加用户
+    </a>
+</div>
+
+<!-- 用户列表 -->
+<div class="card">
+    <div class="card-header">
+        <i class="fas fa-list me-2"></i>用户列表
+    </div>
+    <div class="card-body">
+        {% if users %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>用户名</th>
+                        <th>姓名</th>
+                        <th>邮箱</th>
+                        <th>角色</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ user.id }}</td>
+                        <td>{{ user.username }}</td>
+                        <td>{{ user.name }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            {% if user.has_role('admin') %}
+                            <span class="badge bg-danger">管理员</span>
+                            {% elif user.has_role('teacher') %}
+                            <span class="badge bg-primary">教师</span>
+                            {% else %}
+                            <span class="badge bg-secondary">学生</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="{{ url_for('auth.edit_user', user_id=user.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-edit me-1"></i>编辑
+                                </a>
+                                {% if user.id != current_user.id %}
+                                <form method="POST" action="{{ url_for('auth.delete_user', user_id=user.id) }}" 
+                                      style="display: inline;"
+                                      onsubmit="return confirm('确定要删除该用户吗？此操作不可恢复。');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="fas fa-trash me-1"></i>删除
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-users"></i>
+            <h5>暂无用户数据</h5>
+            <p class="text-muted">点击上方"添加用户"按钮创建新用户</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 默认账户提示 -->
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="fas fa-info-circle me-2"></i>系统说明
+    </div>
+    <div class="card-body">
+        <div class="alert alert-info mb-0">
+            <h6 class="alert-heading"><i class="fas fa-lightbulb me-2"></i>默认管理员账户</h6>
+            <p class="mb-0">
+                <strong>用户名：</strong>admin<br>
+                <strong>密码：</strong>admin123<br>
+                <small class="text-muted">建议首次登录后立即修改密码</small>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

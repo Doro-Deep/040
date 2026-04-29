@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}添加用户 - 学生学业数据分析系统{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <h1 class="page-title mb-0">
+        <i class="fas fa-user-plus me-2"></i>添加用户
+    </h1>
+    <a href="{{ url_for('auth.user_list') }}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-2"></i>返回用户列表
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-xl-8 col-lg-10">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-user me-2"></i>用户信息
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('auth.register') }}" class="needs-validation" novalidate>
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="username" class="form-label">
+                                <span class="text-danger">*</span> 用户名
+                            </label>
+                            <input type="text" class="form-control" id="username" name="username" 
+                                   placeholder="请输入用户名" required>
+                            <div class="invalid-feedback">
+                                请输入用户名
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="name" class="form-label">
+                                <span class="text-danger">*</span> 姓名
+                            </label>
+                            <input type="text" class="form-control" id="name" name="name" 
+                                   placeholder="请输入真实姓名" required>
+                            <div class="invalid-feedback">
+                                请输入姓名
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">
+                                <span class="text-danger">*</span> 邮箱
+                            </label>
+                            <input type="email" class="form-control" id="email" name="email" 
+                                   placeholder="请输入邮箱地址" required>
+                            <div class="invalid-feedback">
+                                请输入有效的邮箱地址
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="role" class="form-label">
+                                <span class="text-danger">*</span> 用户角色
+                            </label>
+                            <select class="form-select" id="role" name="role" required>
+                                <option value="">请选择角色</option>
+                                <option value="student">学生</option>
+                                <option value="teacher">教师</option>
+                                <option value="admin">管理员</option>
+                            </select>
+                            <div class="invalid-feedback">
+                                请选择用户角色
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="password" class="form-label">
+                                <span class="text-danger">*</span> 初始密码
+                            </label>
+                            <input type="password" class="form-control" id="password" name="password" 
+                                   placeholder="请输入初始密码" required>
+                            <div class="invalid-feedback">
+                                请输入密码
+                            </div>
+                            <small class="text-muted">
+                                密码长度至少6位，建议包含字母、数字和特殊字符
+                            </small>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="confirm_password" class="form-label">
+                                <span class="text-danger">*</span> 确认密码
+                            </label>
+                            <input type="password" class="form-control" id="confirm_password" name="confirm_password" 
+                                   placeholder="请再次输入密码" required>
+                            <div class="invalid-feedback">
+                                请再次输入密码
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 学生信息（仅当选择学生角色时显示） -->
+                    <div id="student_info_section" class="mb-4 d-none">
+                        <h6 class="mb-3">
+                            <i class="fas fa-user-graduate me-2"></i>学生信息（选填）
+                        </h6>
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <label for="student_id" class="form-label">
+                                            学号
+                                        </label>
+                                        <input type="text" class="form-control" id="student_id" name="student_id" 
+                                               placeholder="请输入学号">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="class_name" class="form-label">
+                                            班级
+                                        </label>
+                                        <input type="text" class="form-control" id="class_name" name="class_name" 
+                                               placeholder="请输入班级">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                <strong>注意：</strong>学生角色的用户需要关联学生信息才能查看个人学业数据。
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mt-4">
+                        <div class="col-12 text-end">
+                            <a href="{{ url_for('auth.user_list') }}" class="btn btn-outline-secondary me-2">
+                                <i class="fas fa-times me-2"></i>取消
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>保存
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 角色说明 -->
+    <div class="col-xl-4 col-lg-2">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-info-circle me-2"></i>角色说明
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <h6 class="mb-2">
+                        <span class="badge bg-danger me-2">管理员</span>
+                    </h6>
+                    <p class="text-muted small mb-0">
+                        拥有系统全部权限，包括用户管理、数据管理、数据分析、报表生成等。
+                    </p>
+                </div>
+                
+                <div class="mb-4">
+                    <h6 class="mb-2">
+                        <span class="badge bg-primary me-2">教师</span>
+                    </h6>
+                    <p class="text-muted small mb-0">
+                        可以查看学生数据、进行数据分析、查看预警信息、生成报表等。
+                    </p>
+                </div>
+                
+                <div>
+                    <h6 class="mb-2">
+                        <span class="badge bg-secondary me-2">学生</span>
+                    </h6>
+                    <p class="text-muted small mb-0">
+                        只能查看个人学业数据、个人预警记录、个人学习时长等信息。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 密码确认验证
+    document.getElementById('confirm_password').addEventListener('input', function() {
+        var password = document.getElementById('password').value;
+        var confirm_password = this.value;
+        
+        if (password !== confirm_password && confirm_password !== '') {
+            this.setCustomValidity('两次输入的密码不一致');
+        } else {
+            this.setCustomValidity('');
+        }
+    });
+    
+    // 根据角色显示/隐藏学生信息
+    document.getElementById('role').addEventListener('change', function() {
+        var studentSection = document.getElementById('student_info_section');
+        if (this.value === 'student') {
+            studentSection.classList.remove('d-none');
+        } else {
+            studentSection.classList.add('d-none');
+        }
+    });
+</script>
+{% endblock %}
