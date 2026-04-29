@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}学生学业数据分析系统{% endblock %}</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- 自定义样式 -->
+    <style>
+        :root {
+            --primary-color: #4e73df;
+            --secondary-color: #858796;
+            --success-color: #1cc88a;
+            --info-color: #36b9cc;
+            --warning-color: #f6c23e;
+            --danger-color: #e74a3b;
+            --light-color: #f8f9fc;
+            --dark-color: #5a5c69;
+        }
+        
+        body {
+            font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f8f9fc;
+        }
+        
+        /* 侧边栏样式 */
+        .sidebar {
+            background: linear-gradient(180deg, #4e73df 10%, #224abe 100%);
+            min-height: 100vh;
+            width: 250px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1000;
+            transition: all 0.3s;
+        }
+        
+        .sidebar-brand {
+            padding: 1.5rem 1rem;
+            text-align: center;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .sidebar-nav {
+            padding: 0;
+            margin: 0;
+            list-style: none;
+        }
+        
+        .sidebar-nav-item {
+            position: relative;
+        }
+        
+        .sidebar-nav-link {
+            display: block;
+            padding: 1rem 1.5rem;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+        
+        .sidebar-nav-link:hover,
+        .sidebar-nav-link.active {
+            background-color: rgba(255,255,255,0.1);
+            color: white;
+        }
+        
+        .sidebar-nav-link i {
+            width: 1.5rem;
+            text-align: center;
+        }
+        
+        .sidebar-divider {
+            height: 0;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            margin: 0.5rem 0;
+        }
+        
+        /* 主内容区 */
+        .main-content {
+            margin-left: 250px;
+            min-height: 100vh;
+            transition: all 0.3s;
+        }
+        
+        .topbar {
+            background: white;
+            height: 4.5rem;
+            border-bottom: 1px solid #e3e6f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58,59,69,0.15);
+        }
+        
+        .user-dropdown {
+            position: relative;
+        }
+        
+        .user-dropdown-toggle {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 0.35rem;
+            transition: all 0.3s;
+        }
+        
+        .user-dropdown-toggle:hover {
+            background-color: #f8f9fc;
+        }
+        
+        .user-avatar {
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 50%;
+            background: linear-gradient(180deg, #4e73df 0%, #224abe 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 0.75rem;
+        }
+        
+        .user-info {
+            text-align: right;
+        }
+        
+        .user-name {
+            font-weight: 600;
+            color: #5a5c69;
+            font-size: 0.9rem;
+        }
+        
+        .user-role {
+            font-size: 0.75rem;
+            color: #858796;
+        }
+        
+        /* 页面内容 */
+        .page-content {
+            padding: 2rem;
+        }
+        
+        .page-header {
+            margin-bottom: 2rem;
+        }
+        
+        .page-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #5a5c69;
+            margin: 0;
+        }
+        
+        /* 卡片样式 */
+        .card {
+            border: none;
+            border-radius: 0.35rem;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58,59,69,0.15);
+            margin-bottom: 1.5rem;
+        }
+        
+        .card-header {
+            background-color: #f8f9fc;
+            border-bottom: 1px solid #e3e6f0;
+            padding: 1rem 1.25rem;
+            font-weight: 600;
+            color: #5a5c69;
+        }
+        
+        .card-body {
+            padding: 1.25rem;
+        }
+        
+        /* 统计卡片 */
+        .stat-card {
+            border-left: 0.25rem solid;
+            padding: 1.5rem;
+        }
+        
+        .stat-card-primary {
+            border-left-color: var(--primary-color);
+        }
+        
+        .stat-card-success {
+            border-left-color: var(--success-color);
+        }
+        
+        .stat-card-warning {
+            border-left-color: var(--warning-color);
+        }
+        
+        .stat-card-danger {
+            border-left-color: var(--danger-color);
+        }
+        
+        .stat-card-info {
+            border-left-color: var(--info-color);
+        }
+        
+        .stat-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #858796;
+            margin-bottom: 0.25rem;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #5a5c69;
+        }
+        
+        .stat-icon {
+            float: right;
+            font-size: 2rem;
+            color: #dddfeb;
+        }
+        
+        /* 表格样式 */
+        .table {
+            color: #5a5c69;
+        }
+        
+        .table thead th {
+            font-weight: 600;
+            color: #858796;
+            border-bottom: 2px solid #e3e6f0;
+        }
+        
+        .table-striped tbody tr:nth-of-type(odd) {
+            background-color: rgba(0,0,0,0.02);
+        }
+        
+        /* 徽章样式 */
+        .badge {
+            font-size: 0.75rem;
+            padding: 0.35rem 0.65rem;
+        }
+        
+        .badge-success {
+            background-color: #1cc88a;
+            color: white;
+        }
+        
+        .badge-danger {
+            background-color: #e74a3b;
+            color: white;
+        }
+        
+        .badge-warning {
+            background-color: #f6c23e;
+            color: white;
+        }
+        
+        .badge-info {
+            background-color: #36b9cc;
+            color: white;
+        }
+        
+        .badge-secondary {
+            background-color: #858796;
+            color: white;
+        }
+        
+        /* 按钮样式 */
+        .btn {
+            border-radius: 0.35rem;
+            font-weight: 500;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .btn-success {
+            background-color: var(--success-color);
+            border-color: var(--success-color);
+        }
+        
+        .btn-danger {
+            background-color: var(--danger-color);
+            border-color: var(--danger-color);
+        }
+        
+        .btn-warning {
+            background-color: var(--warning-color);
+            border-color: var(--warning-color);
+            color: white;
+        }
+        
+        .btn-info {
+            background-color: var(--info-color);
+            border-color: var(--info-color);
+            color: white;
+        }
+        
+        /* 表单样式 */
+        .form-control {
+            border-radius: 0.35rem;
+            border: 1px solid #d1d3e2;
+            padding: 0.5rem 1rem;
+        }
+        
+        .form-control:focus {
+            border-color: #bac8f3;
+            box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
+        }
+        
+        /* 登录页面 */
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .login-card {
+            width: 100%;
+            max-width: 450px;
+            border-radius: 1rem;
+            box-shadow: 0 1rem 3rem rgba(0,0,0,0.175);
+            overflow: hidden;
+        }
+        
+        .login-header {
+            background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+            padding: 2rem;
+            text-align: center;
+            color: white;
+        }
+        
+        .login-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        
+        .login-subtitle {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        .login-body {
+            padding: 2rem;
+            background: white;
+        }
+        
+        /* 分页样式 */
+        .pagination {
+            justify-content: center;
+        }
+        
+        .page-item.active .page-link {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .page-link {
+            color: var(--primary-color);
+        }
+        
+        /* 图表容器 */
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        
+        /* 下拉菜单 */
+        .dropdown-menu {
+            border: none;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58,59,69,0.15);
+        }
+        
+        /* 搜索框 */
+        .search-box {
+            position: relative;
+        }
+        
+        .search-box input {
+            padding-left: 2.5rem;
+        }
+        
+        .search-box i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #858796;
+        }
+        
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 0;
+                overflow: hidden;
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .stat-icon {
+                display: none;
+            }
+        }
+        
+        /* 加载动画 */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #858796;
+        }
+        
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+        
+        /* 预警卡片 */
+        .warning-card {
+            border-left: 0.25rem solid;
+            margin-bottom: 1rem;
+        }
+        
+        .warning-card-high {
+            border-left-color: var(--danger-color);
+            background-color: rgba(231, 74, 59, 0.05);
+        }
+        
+        .warning-card-medium {
+            border-left-color: var(--warning-color);
+            background-color: rgba(246, 194, 62, 0.05);
+        }
+        
+        .warning-card-low {
+            border-left-color: var(--info-color);
+            background-color: rgba(54, 185, 204, 0.05);
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% if not no_sidebar %}
+    <!-- 侧边栏 -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <i class="fas fa-graduation-cap"></i> 学业数据分析系统
+        </div>
+        <ul class="sidebar-nav">
+            <li class="sidebar-nav-item">
+                <a class="sidebar-nav-link {% if request.endpoint == 'main.index' %}active{% endif %}" href="{{ url_for('main.index') }}">
+                    <i class="fas fa-home"></i> 仪表板
+                </a>
+            </li>
+            
+            {% if current_user.has_role('admin') or current_user.has_role('teacher') %}
+            <li class="sidebar-divider"></li>
+            <li class="sidebar-nav-item">
+                <a class="sidebar-nav-link {% if 'data_management' in request.endpoint %}active{% endif %}" href="{{ url_for('data_management.index') }}">
+                    <i class="fas fa-database"></i> 数据管理
+                </a>
+            </li>
+            <li class="sidebar-nav-item">
+                <a class="sidebar-nav-link {% if 'auth.user' in request.endpoint and request.endpoint != 'auth.profile' %}active{% endif %}" href="{{ url_for('auth.user_list') }}">
+                    <i class="fas fa-users"></i> 用户管理
+                </a>
+            </li>
+            {% endif %}
+            
+            <li class="sidebar-divider"></li>
+            <li class="sidebar-nav-item">
+                <a class="sidebar-nav-link {% if 'grade' in request.endpoint %}active{% endif %}" href="{{ url_for('analysis.grade_analysis') }}">
+                    <i class="fas fa-chart-line"></i> 成绩分析
+                </a>
+            </li>
+            <li class="sidebar-nav-item">
+                <a class="sidebar-nav-link {% if 'warning' in request.endpoint %}active{% endif %}" href="{{ url_for('analysis.warning_analysis') }}">
+                    <i class="fas fa-exclamation-triangle"></i> 预警分析
+                </a>
+            </li>
+            <li class="sidebar-nav-item">
+                <a class="sidebar-nav-link {% if 'study-duration' in request.endpoint %}active{% endif %}" href="{{ url_for('analysis.study_duration_analysis') }}">
+                    <i class="fas fa-clock"></i> 学习时长
+                </a>
+            </li>
+            <li class="sidebar-nav-item">
+                <a class="sidebar-nav-link {% if 'knowledge' in request.endpoint %}active{% endif %}" href="{{ url_for('analysis.knowledge_analysis') }}">
+                    <i class="fas fa-book"></i> 知识点掌握
+                </a>
+            </li>
+            
+            {% if current_user.has_role('admin') or current_user.has_role('teacher') %}
+            <li class="sidebar-nav-item">
+                <a class="sidebar-nav-link {% if 'reports' in request.endpoint %}active{% endif %}" href="{{ url_for('analysis.reports') }}">
+                    <i class="fas fa-file-alt"></i> 报表生成
+                </a>
+            </li>
+            {% endif %}
+            
+            <li class="sidebar-divider"></li>
+            <li class="sidebar-nav-item">
+                <a class="sidebar-nav-link {% if request.endpoint == 'auth.profile' %}active{% endif %}" href="{{ url_for('auth.profile') }}">
+                    <i class="fas fa-user"></i> 个人资料
+                </a>
+            </li>
+            <li class="sidebar-nav-item">
+                <a class="sidebar-nav-link" href="{{ url_for('auth.logout') }}">
+                    <i class="fas fa-sign-out-alt"></i> 退出登录
+                </a>
+            </li>
+        </ul>
+    </nav>
+    
+    <!-- 主内容区 -->
+    <div class="main-content">
+        <!-- 顶部栏 -->
+        <nav class="topbar">
+            <div>
+                <button class="btn btn-link" id="sidebar-toggle" style="display: none;">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+            <div class="user-dropdown">
+                <div class="user-dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                    <div class="user-avatar">
+                    {% if current_user.name %}
+                        {{ current_user.name[0] }}
+                    {% else %}
+                        U
+                    {% endif %}
+                    </div>
+                    <div class="user-info">
+                        <div class="user-name">{{ current_user.name or current_user.username }}</div>
+                        <div class="user-role">
+                            {% if current_user.has_role('admin') %}
+                            管理员
+                            {% elif current_user.has_role('teacher') %}
+                            教师
+                            {% else %}
+                            学生
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}">
+                        <i class="fas fa-user me-2"></i>个人资料
+                    </a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}">
+                        <i class="fas fa-sign-out-alt me-2"></i>退出登录
+                    </a></li>
+                </ul>
+            </div>
+        </nav>
+        
+        <!-- 消息提示 -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="container-fluid px-4 pt-4">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        
+        <!-- 页面内容 -->
+        <div class="page-content">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+    {% else %}
+    <!-- 无侧边栏页面（如登录页） -->
+    {% block full_content %}{% endblock %}
+    {% endif %}
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    
+    <script>
+        // 侧边栏切换
+        document.getElementById('sidebar-toggle')?.addEventListener('click', function() {
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.querySelector('.main-content');
+            
+            if (sidebar.style.width === '250px' || sidebar.style.width === '') {
+                sidebar.style.width = '0';
+                mainContent.style.marginLeft = '0';
+            } else {
+                sidebar.style.width = '250px';
+                mainContent.style.marginLeft = '250px';
+            }
+        });
+        
+        // 自动关闭警告框
+        setTimeout(function() {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                const bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+        
+        // 表单验证
+        (function() {
+            'use strict';
+            window.addEventListener('load', function() {
+                var forms = document.getElementsByClassName('needs-validation');
+                var validation = Array.prototype.filter.call(forms, function(form) {
+                    form.addEventListener('submit', function(event) {
+                        if (form.checkValidity() === false) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                        }
+                        form.classList.add('was-validated');
+                    }, false);
+                });
+            }, false);
+        })();
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

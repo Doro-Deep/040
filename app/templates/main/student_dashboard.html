@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+
+{% block title %}仪表板 - 学生学业数据分析系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="fas fa-home me-2"></i>我的学业
+    </h1>
+</div>
+
+{% if student %}
+<!-- 个人信息卡片 -->
+<div class="row mb-4">
+    <div class="col-xl-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-user me-2"></i>个人信息
+            </div>
+            <div class="card-body text-center py-4">
+                <div class="user-avatar mx-auto mb-3" style="width: 5rem; height: 5rem; font-size: 2rem;">
+                    {{ student.name[0] if student.name else 'S' }}
+                </div>
+                <h5 class="mb-1">{{ student.name }}</h5>
+                <p class="text-muted mb-2">学号：{{ student.student_id }}</p>
+                <div class="row text-muted small">
+                    <div class="col-6 text-end border-end">
+                        <i class="fas fa-school me-1"></i>{{ student.major or '未设置' }}
+                    </div>
+                    <div class="col-6 text-start">
+                        <i class="fas fa-layer-group me-1"></i>{{ student.class_name or '未设置' }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 统计卡片 -->
+    <div class="col-xl-8">
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card stat-card stat-card-primary">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col mr-2">
+                                <div class="stat-title">已修课程</div>
+                                <div class="stat-value">{{ total_grades }}</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-book stat-icon"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6 mb-4">
+                <div class="card stat-card stat-card-success">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col mr-2">
+                                <div class="stat-title">平均成绩</div>
+                                <div class="stat-value">{{ avg_score }}</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-chart-line stat-icon"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6 mb-4">
+                <div class="card stat-card stat-card-info">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col mr-2">
+                                <div class="stat-title">出勤率</div>
+                                <div class="stat-value">{{ attendance_rate }}%</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-calendar-check stat-icon"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6 mb-4">
+                <div class="card stat-card {% if warning_count > 0 %}stat-card-danger{% else %}stat-card-secondary{% endif %}">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col mr-2">
+                                <div class="stat-title">预警提醒</div>
+                                <div class="stat-value">{{ warning_count }}</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-bell stat-icon"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 成绩分布和预警 -->
+<div class="row">
+    <!-- 成绩分布 -->
+    <div class="col-xl-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-pie me-2"></i>成绩分布
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="height: 280px;">
+                    <canvas id="gradeDistributionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 预警提醒 -->
+    <div class="col-xl-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-exclamation-triangle me-2"></i>预警提醒
+                {% if warning_count > 0 %}
+                <span class="badge bg-danger rounded-pill float-end">{{ warning_count }}</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if personal_warnings %}
+                <div class="list-group list-group-flush">
+                    {% for warning in personal_warnings %}
+                    <div class="list-group-item px-0 py-3 border-bottom 
+                                {% if warning.warning_level == 'high' %}warning-card-high
+                                {% elif warning.warning_level == 'medium' %}warning-card-medium
+                                {% else %}warning-card-low{% endif %}">
+                        <div class="d-flex w-100 justify-content-between mb-2">
+                            <h6 class="mb-0">
+                                {% if warning.warning_level == 'high' %}
+                                <i class="fas fa-exclamation-circle text-danger me-2"></i>
+                                {% elif warning.warning_level == 'medium' %}
+                                <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                                {% else %}
+                                <i class="fas fa-info-circle text-info me-2"></i>
+                                {% endif %}
+                                {{ warning.title }}
+                            </h6>
+                            <small class="text-muted">
+                                {{ warning.created_at.strftime('%m-%d') }}
+                            </small>
+                        </div>
+                        <p class="mb-1 text-muted small">{{ warning.description }}</p>
+                        {% if warning.suggestion %}
+                        <p class="mb-0 text-success small">
+                            <i class="fas fa-lightbulb me-1"></i>建议：{{ warning.suggestion }}
+                        </p>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="mt-3 text-center">
+                    <a href="{{ url_for('analysis.warning_analysis') }}" class="btn btn-link">
+                        查看全部预警 <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-check-circle text-success" style="color: #1cc88a !important;"></i>
+                    <h5 class="text-success">学业状态良好</h5>
+                    <p class="text-muted">当前没有预警提醒，请继续保持！</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 待办事项 -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-tasks me-2"></i>待办事项
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="card bg-light border-0">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="me-3">
+                                        <i class="fas fa-clipboard-list fa-2x text-primary"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-0">待完成作业</h6>
+                                        <p class="text-muted mb-0">{{ pending_submissions }} 项待完成</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card bg-light border-0">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="me-3">
+                                        <i class="fas fa-chart-bar fa-2x text-success"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-0">成绩分析</h6>
+                                        <p class="text-muted mb-0">查看详细成绩趋势</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- 未找到学生信息 -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-user-slash fa-4x text-muted mb-4"></i>
+                <h4 class="text-muted mb-3">学生信息未完善</h4>
+                <p class="text-muted mb-4">您的学生信息尚未完善，请联系管理员进行设置。</p>
+                <a href="{{ url_for('auth.profile') }}" class="btn btn-primary">
+                    <i class="fas fa-user me-2"></i>查看个人资料
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if student %}
+<script>
+    // 成绩分布饼图
+    var gradeCtx = document.getElementById('gradeDistributionChart').getContext('2d');
+    var gradeChart = new Chart(gradeCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['优秀(≥90)', '良好(80-89)', '中等(70-79)', '及格(60-69)', '不及格(<60)'],
+            datasets: [{
+                data: [
+                    {{ excellent_count }},
+                    {{ good_count }},
+                    {{ medium_count }},
+                    {{ pass_count }},
+                    {{ fail_count }}
+                ],
+                backgroundColor: [
+                    '#1cc88a',  // 优秀 - 绿色
+                    '#36b9cc',  // 良好 - 青色
+                    '#4e73df',  // 中等 - 蓝色
+                    '#f6c23e',  // 及格 - 黄色
+                    '#e74a3b'   // 不及格 - 红色
+                ],
+                borderWidth: 3,
+                borderColor: '#fff',
+                cutout: '65%'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 15,
+                        font: {
+                            size: 11
+                        }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            var label = context.label || '';
+                            var value = context.raw || 0;
+                            return label + ': ' + value + '门';
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,355 @@
+{% extends "base.html" %}
+
+{% block title %}预警分析 - 学生学业数据分析系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="fas fa-exclamation-triangle me-2"></i>预警分析
+    </h1>
+</div>
+
+<!-- 预警统计卡片 -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card stat-card-danger">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col mr-2">
+                        <div class="stat-title">高风险预警</div>
+                        <div class="stat-value">{{ high_count }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-exclamation-circle stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card stat-card-warning">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col mr-2">
+                        <div class="stat-title">中风险预警</div>
+                        <div class="stat-value">{{ medium_count }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-exclamation-triangle stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card stat-card-info">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col mr-2">
+                        <div class="stat-title">低风险预警</div>
+                        <div class="stat-value">{{ low_count }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-info-circle stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card stat-card-success">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col mr-2">
+                        <div class="stat-title">风险学生总数</div>
+                        <div class="stat-value">{{ risk_students.total_at_risk or 0 }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-users stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 筛选条件 -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('analysis.warning_analysis') }}">
+            <div class="row align-items-end">
+                <div class="col-md-3">
+                    <label for="level_filter" class="form-label">预警级别</label>
+                    <select class="form-select" id="level_filter" name="level">
+                        <option value="">全部级别</option>
+                        <option value="high" {% if warning_level == 'high' %}selected{% endif %}>高风险</option>
+                        <option value="medium" {% if warning_level == 'medium' %}selected{% endif %}>中风险</option>
+                        <option value="low" {% if warning_level == 'low' %}selected{% endif %}>低风险</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="type_filter" class="form-label">预警类型</label>
+                    <select class="form-select" id="type_filter" name="type">
+                        <option value="">全部类型</option>
+                        <option value="grade" {% if warning_type == 'grade' %}selected{% endif %}>成绩预警</option>
+                        <option value="attendance" {% if warning_type == 'attendance' %}selected{% endif %}>考勤预警</option>
+                        <option value="homework" {% if warning_type == 'homework' %}selected{% endif %}>作业预警</option>
+                        <option value="overall" {% if warning_type == 'overall' %}selected{% endif %}>综合预警</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="resolved_filter" class="form-label">解决状态</label>
+                    <select class="form-select" id="resolved_filter" name="resolved">
+                        <option value="">全部状态</option>
+                        <option value="no" {% if is_resolved == 'no' %}selected{% endif %}>未解决</option>
+                        <option value="yes" {% if is_resolved == 'yes' %}selected{% endif %}>已解决</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search me-2"></i>筛选
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 预警列表 -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <i class="fas fa-list me-2"></i>预警列表
+        </div>
+        <div>
+            <a href="{{ url_for('analysis.generate_warning_report_view') }}" class="btn btn-outline-primary btn-sm">
+                <i class="fas fa-download me-2"></i>导出报表
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if warnings %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>预警级别</th>
+                        <th>预警类型</th>
+                        <th>学生</th>
+                        <th>标题</th>
+                        <th>状态</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for warning in warnings %}
+                    <tr class="{% if warning.warning_level == 'high' %}table-danger{% elif warning.warning_level == 'medium' %}table-warning{% endif %}">
+                        <td>
+                            {% if warning.warning_level == 'high' %}
+                            <span class="badge bg-danger">高风险</span>
+                            {% elif warning.warning_level == 'medium' %}
+                            <span class="badge bg-warning text-dark">中风险</span>
+                            {% else %}
+                            <span class="badge bg-info">低风险</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if warning.warning_type == 'grade' %}
+                            <span class="badge bg-primary">成绩</span>
+                            {% elif warning.warning_type == 'attendance' %}
+                            <span class="badge bg-success">考勤</span>
+                            {% elif warning.warning_type == 'homework' %}
+                            <span class="badge bg-secondary">作业</span>
+                            {% else %}
+                            <span class="badge bg-dark">综合</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if warning.student %}
+                            <strong>{{ warning.student.name }}</strong>
+                            <br>
+                            <small class="text-muted">{{ warning.student.student_id }}</small>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {{ warning.title }}
+                            {% if warning.course %}
+                            <br>
+                            <small class="text-muted">课程: {{ warning.course.course_name }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if warning.is_resolved %}
+                            <span class="badge bg-success">已解决</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">未解决</span>
+                            {% endif %}
+                            {% if not warning.is_read %}
+                            <span class="badge bg-danger ms-1">未读</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted">
+                            {{ warning.created_at.strftime('%Y-%m-%d %H:%M') }}
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                {% if not warning.is_resolved %}
+                                <form method="POST" action="{{ url_for('analysis.resolve_warning', warning_id=warning.id) }}" 
+                                      style="display: inline;">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">
+                                        <i class="fas fa-check me-1"></i>标记解决
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- 分页 -->
+        {% if pagination.pages > 1 %}
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center mb-0">
+                {% if pagination.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('analysis.warning_analysis', page=pagination.prev_num, level=warning_level, type=warning_type, resolved=is_resolved) }}">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="fas fa-chevron-left"></i></span>
+                </li>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages(left_edge=2, left_current=2, right_current=3, right_edge=2) %}
+                    {% if page_num %}
+                        {% if page_num == pagination.page %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% else %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('analysis.warning_analysis', page=page_num, level=warning_level, type=warning_type, resolved=is_resolved) }}">
+                                {{ page_num }}
+                            </a>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">...</span>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('analysis.warning_analysis', page=pagination.next_num, level=warning_level, type=warning_type, resolved=is_resolved) }}">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="fas fa-chevron-right"></i></span>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-check-circle text-success" style="color: #1cc88a !important;"></i>
+            <h5 class="text-success">暂无预警记录</h5>
+            <p class="text-muted">系统运行良好，没有发现需要关注的预警信息</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 风险学生分析 -->
+{% if risk_students.high_risk or risk_students.medium_risk %}
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="fas fa-users me-2"></i>风险学生分析
+    </div>
+    <div class="card-body">
+        {% if risk_students.high_risk %}
+        <h6 class="mb-3">
+            <span class="badge bg-danger me-2">高风险学生</span>
+            共 {{ risk_students.high_risk|length }} 人
+        </h6>
+        <div class="row mb-4">
+            {% for student in risk_students.high_risk %}
+            <div class="col-md-6 mb-3">
+                <div class="card border-danger">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">
+                                    <i class="fas fa-exclamation-circle text-danger me-2"></i>
+                                    {{ student.name }}
+                                </h6>
+                                <p class="text-muted small mb-1">
+                                    <i class="fas fa-id-card me-1"></i>{{ student.student_code }}
+                                    {% if student.class_name %}
+                                    &nbsp;|&nbsp;
+                                    <i class="fas fa-layer-group me-1"></i>{{ student.class_name }}
+                                    {% endif %}
+                                </p>
+                                <div class="mb-0">
+                                    {% for factor in student.risk_factors %}
+                                    <span class="badge bg-danger me-1 mb-1">{{ factor }}</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <div class="h3 text-danger mb-0">{{ student.risk_score }}</div>
+                                <small class="text-muted">风险分数</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        {% if risk_students.medium_risk %}
+        <h6 class="mb-3">
+            <span class="badge bg-warning text-dark me-2">中风险学生</span>
+            共 {{ risk_students.medium_risk|length }} 人
+        </h6>
+        <div class="row">
+            {% for student in risk_students.medium_risk %}
+            <div class="col-md-4 mb-3">
+                <div class="card border-warning">
+                    <div class="card-body py-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">{{ student.name }}</h6>
+                                <p class="text-muted small mb-0">{{ student.student_code }}</p>
+                            </div>
+                            <div class="text-end">
+                                <div class="h5 text-warning mb-0">{{ student.risk_score }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+
+{% block title %}仪表板 - 学生学业数据分析系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="fas fa-home me-2"></i>管理员仪表板
+    </h1>
+</div>
+
+<!-- 统计卡片行 -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card stat-card-primary">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col mr-2">
+                        <div class="stat-title">学生总数</div>
+                        <div class="stat-value">{{ total_students }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-user-graduate stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card stat-card-success">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col mr-2">
+                        <div class="stat-title">课程总数</div>
+                        <div class="stat-value">{{ total_courses }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-book stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card stat-card-info">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col mr-2">
+                        <div class="stat-title">平均出勤率</div>
+                        <div class="stat-value">{{ attendance_rate }}%</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-calendar-check stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card stat-card-danger">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col mr-2">
+                        <div class="stat-title">高风险预警</div>
+                        <div class="stat-value">{{ high_risk_warnings }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-exclamation-triangle stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 第二行统计 -->
+<div class="row mb-4">
+    <div class="col-xl-6 mb-4">
+        <div class="card stat-card stat-card-warning">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col mr-2">
+                        <div class="stat-title">中风险预警</div>
+                        <div class="stat-value">{{ medium_risk_warnings }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-exclamation-circle stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-6 mb-4">
+        <div class="card stat-card stat-card-info">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col mr-2">
+                        <div class="stat-title">低风险预警</div>
+                        <div class="stat-value">{{ low_risk_warnings }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-info-circle stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 图表和列表 -->
+<div class="row">
+    <!-- 成绩分布图表 -->
+    <div class="col-xl-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-pie me-2"></i>成绩分布统计
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="gradeDistributionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 近期预警 -->
+    <div class="col-xl-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-bell me-2"></i>近期预警记录
+            </div>
+            <div class="card-body">
+                {% if recent_warnings %}
+                <div class="list-group list-group-flush">
+                    {% for warning in recent_warnings %}
+                    <div class="list-group-item px-0 py-3 border-bottom">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">
+                                {% if warning.warning_level == 'high' %}
+                                <span class="badge bg-danger me-2">高风险</span>
+                                {% elif warning.warning_level == 'medium' %}
+                                <span class="badge bg-warning text-dark me-2">中风险</span>
+                                {% else %}
+                                <span class="badge bg-info me-2">低风险</span>
+                                {% endif %}
+                                {{ warning.title }}
+                            </h6>
+                            <small class="text-muted">
+                                {{ warning.created_at.strftime('%m-%d %H:%M') }}
+                            </small>
+                        </div>
+                        <p class="mb-1 text-muted small">{{ warning.description }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="mt-3 text-center">
+                    <a href="{{ url_for('analysis.warning_analysis') }}" class="btn btn-link">
+                        查看全部预警 <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-bell-slash"></i>
+                    <h5>暂无预警记录</h5>
+                    <p class="text-muted">系统运行良好，没有发现需要关注的预警信息</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 快捷操作 -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-tools me-2"></i>快捷操作
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('data_management.students') }}" class="btn btn-outline-primary w-100 py-3">
+                            <i class="fas fa-user-graduate d-block mb-2 fa-2x"></i>
+                            学生管理
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('data_management.courses') }}" class="btn btn-outline-success w-100 py-3">
+                            <i class="fas fa-book d-block mb-2 fa-2x"></i>
+                            课程管理
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('data_management.grades') }}" class="btn btn-outline-info w-100 py-3">
+                            <i class="fas fa-chart-line d-block mb-2 fa-2x"></i>
+                            成绩管理
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('analysis.reports') }}" class="btn btn-outline-warning w-100 py-3">
+                            <i class="fas fa-file-alt d-block mb-2 fa-2x"></i>
+                            报表生成
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 成绩分布饼图
+    var gradeCtx = document.getElementById('gradeDistributionChart').getContext('2d');
+    var gradeChart = new Chart(gradeCtx, {
+        type: 'pie',
+        data: {
+            labels: ['优秀(≥90)', '良好(80-89)', '中等(70-79)', '及格(60-69)', '不及格(<60)'],
+            datasets: [{
+                data: [
+                    {{ excellent_count }},
+                    {{ good_count }},
+                    {{ medium_count }},
+                    {{ pass_count }},
+                    {{ fail_count }}
+                ],
+                backgroundColor: [
+                    '#1cc88a',  // 优秀 - 绿色
+                    '#36b9cc',  // 良好 - 青色
+                    '#4e73df',  // 中等 - 蓝色
+                    '#f6c23e',  // 及格 - 黄色
+                    '#e74a3b'   // 不及格 - 红色
+                ],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 20,
+                        font: {
+                            size: 12
+                        }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            var label = context.label || '';
+                            var value = context.raw || 0;
+                            var total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            var percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+                            return label + ': ' + value + '人 (' + percentage + '%)';
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

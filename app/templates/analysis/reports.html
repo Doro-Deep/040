@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+
+{% block title %}报表生成 - 学生学业数据分析系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="fas fa-file-alt me-2"></i>报表生成
+    </h1>
+</div>
+
+<div class="row">
+    <!-- 学生个人报表 -->
+    <div class="col-xl-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="fas fa-user me-2"></i>学生个人分析报表
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info mb-4">
+                    <i class="fas fa-info-circle me-2"></i>
+                    生成学生个人的详细分析报表，包括成绩、出勤、预警、作业等综合信息。
+                </div>
+                
+                <form method="GET" action="{{ url_for('analysis.generate_student_report_view', student_id=0) }}" 
+                      id="studentReportForm">
+                    <div class="mb-4">
+                        <label for="student_select" class="form-label">
+                            <span class="text-danger">*</span> 选择学生
+                        </label>
+                        <select class="form-select" id="student_select" name="student_id" required>
+                            <option value="">请选择学生</option>
+                            {% for student in students %}
+                            <option value="{{ student.id }}">
+                                {{ student.student_id }} - {{ student.name }}
+                                {% if student.class_name %}
+                                ({{ student.class_name }})
+                                {% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">
+                            选择要生成报表的学生
+                        </small>
+                    </div>
+                    
+                    <div class="card bg-light mb-4">
+                        <div class="card-body py-2">
+                            <h6 class="mb-2"><i class="fas fa-list me-2"></i>报表内容</h6>
+                            <ul class="small text-muted mb-0">
+                                <li>学生基本信息</li>
+                                <li>成绩明细与统计</li>
+                                <li>出勤统计</li>
+                                <li>学习时长统计</li>
+                                <li>预警记录</li>
+                                <li>作业情况</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100" id="generateStudentBtn">
+                        <i class="fas fa-download me-2"></i>生成并下载报表
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 课程分析报表 -->
+    <div class="col-xl-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="fas fa-book me-2"></i>课程分析报表
+            </div>
+            <div class="card-body">
+                <div class="alert alert-success mb-4">
+                    <i class="fas fa-info-circle me-2"></i>
+                    生成课程的整体分析报表，包括成绩分布、出勤统计、知识点掌握度等信息。
+                </div>
+                
+                <form method="GET" action="{{ url_for('analysis.generate_course_report_view', course_id=0) }}" 
+                      id="courseReportForm">
+                    <div class="mb-4">
+                        <label for="course_select" class="form-label">
+                            <span class="text-danger">*</span> 选择课程
+                        </label>
+                        <select class="form-select" id="course_select" name="course_id" required>
+                            <option value="">请选择课程</option>
+                            {% for course in courses %}
+                            <option value="{{ course.id }}">
+                                {{ course.course_code }} - {{ course.course_name }}
+                                {% if course.teacher_name %}
+                                ({{ course.teacher_name }})
+                                {% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">
+                            选择要生成报表的课程
+                        </small>
+                    </div>
+                    
+                    <div class="card bg-light mb-4">
+                        <div class="card-body py-2">
+                            <h6 class="mb-2"><i class="fas fa-list me-2"></i>报表内容</h6>
+                            <ul class="small text-muted mb-0">
+                                <li>课程基本信息</li>
+                                <li>成绩统计与分布</li>
+                                <li>学生成绩明细</li>
+                                <li>出勤统计</li>
+                                <li>知识点掌握度分析</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-success w-100" id="generateCourseBtn">
+                        <i class="fas fa-download me-2"></i>生成并下载报表
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 预警分析报表 -->
+    <div class="col-xl-12 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-exclamation-triangle me-2"></i>预警分析报表
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-xl-8">
+                        <div class="alert alert-warning mb-4">
+                            <i class="fas fa-info-circle me-2"></i>
+                            生成全系统的预警分析报表，包括预警统计、风险学生分析、预警明细等信息。
+                        </div>
+                        
+                        <div class="card bg-light mb-4">
+                            <div class="card-body py-2">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <h6 class="mb-2"><i class="fas fa-chart-bar me-2"></i>预警统计</h6>
+                                        <ul class="small text-muted mb-0">
+                                            <li>按级别统计</li>
+                                            <li>按类型统计</li>
+                                            <li>解决状态统计</li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <h6 class="mb-2"><i class="fas fa-users me-2"></i>风险学生</h6>
+                                        <ul class="small text-muted mb-0">
+                                            <li>高风险学生列表</li>
+                                            <li>中风险学生列表</li>
+                                            <li>风险因素分析</li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <h6 class="mb-2"><i class="fas fa-list me-2"></i>预警明细</h6>
+                                        <ul class="small text-muted mb-0">
+                                            <li>预警标题与描述</li>
+                                            <li>建议措施</li>
+                                            <li>处理状态</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <a href="{{ url_for('analysis.generate_warning_report_view') }}" 
+                           class="btn btn-warning text-white" id="generateWarningBtn">
+                            <i class="fas fa-download me-2"></i>生成并下载预警分析报表
+                        </a>
+                    </div>
+                    
+                    <div class="col-xl-4">
+                        <div class="card border-warning h-100">
+                            <div class="card-header bg-warning text-white">
+                                <i class="fas fa-lightbulb me-2"></i>报表格式
+                            </div>
+                            <div class="card-body">
+                                <h6 class="mb-3"><i class="fas fa-file-excel text-success me-2"></i>Excel格式 (.xlsx)</h6>
+                                <ul class="small text-muted">
+                                    <li>多工作表结构</li>
+                                    <li>包含图表数据</li>
+                                    <li>易于编辑和分享</li>
+                                    <li>支持数据筛选</li>
+                                </ul>
+                                <hr>
+                                <h6 class="mb-2">数据脱敏</h6>
+                                <p class="small text-muted mb-0">
+                                    报表中的学生敏感信息已进行脱敏处理，保护学生隐私。
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 使用说明 -->
+<div class="card">
+    <div class="card-header">
+        <i class="fas fa-question-circle me-2"></i>使用说明
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <div class="card bg-light border-0">
+                    <div class="card-body text-center">
+                        <div class="h1 text-primary mb-2">1</div>
+                        <h6 class="mb-2">选择数据</h6>
+                        <p class="text-muted small mb-0">
+                            选择要生成报表的学生或课程
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="card bg-light border-0">
+                    <div class="card-body text-center">
+                        <div class="h1 text-success mb-2">2</div>
+                        <h6 class="mb-2">生成报表</h6>
+                        <p class="text-muted small mb-0">
+                            点击生成按钮，系统将自动整理数据并生成Excel报表
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="card bg-light border-0">
+                    <div class="card-body text-center">
+                        <div class="h1 text-warning mb-2">3</div>
+                        <h6 class="mb-2">下载使用</h6>
+                        <p class="text-muted small mb-0">
+                            报表自动下载，可用Excel打开查看和编辑
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 学生报表表单处理
+    document.getElementById('studentReportForm').addEventListener('submit', function(e) {
+        var studentId = document.getElementById('student_select').value;
+        if (!studentId) {
+            e.preventDefault();
+            alert('请先选择学生');
+            return false;
+        }
+        
+        // 更新表单action
+        this.action = '/analysis/reports/student/' + studentId;
+        
+        // 显示加载状态
+        var btn = document.getElementById('generateStudentBtn');
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>正在生成...';
+        btn.disabled = true;
+    });
+    
+    // 课程报表表单处理
+    document.getElementById('courseReportForm').addEventListener('submit', function(e) {
+        var courseId = document.getElementById('course_select').value;
+        if (!courseId) {
+            e.preventDefault();
+            alert('请先选择课程');
+            return false;
+        }
+        
+        // 更新表单action
+        this.action = '/analysis/reports/course/' + courseId;
+        
+        // 显示加载状态
+        var btn = document.getElementById('generateCourseBtn');
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>正在生成...';
+        btn.disabled = true;
+    });
+    
+    // 预警报表按钮处理
+    document.getElementById('generateWarningBtn').addEventListener('click', function() {
+        this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>正在生成...';
+        this.disabled = true;
+    });
+</script>
+{% endblock %}

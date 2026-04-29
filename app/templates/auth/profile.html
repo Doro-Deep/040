@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+
+{% block title %}个人资料 - 学生学业数据分析系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="fas fa-user me-2"></i>个人资料
+    </h1>
+</div>
+
+<div class="row">
+    <!-- 个人信息卡片 -->
+    <div class="col-xl-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-id-card me-2"></i>个人信息
+            </div>
+            <div class="card-body text-center py-4">
+                <div class="user-avatar mx-auto mb-3" style="width: 6rem; height: 6rem; font-size: 2.5rem;">
+                    {{ user.name[0] if user.name else 'U' }}
+                </div>
+                <h4 class="mb-1">{{ user.name }}</h4>
+                <p class="text-muted mb-2">@{{ user.username }}</p>
+                <div class="mb-3">
+                    {% if user.has_role('admin') %}
+                    <span class="badge bg-danger">管理员</span>
+                    {% elif user.has_role('teacher') %}
+                    <span class="badge bg-primary">教师</span>
+                    {% else %}
+                    <span class="badge bg-secondary">学生</span>
+                    {% endif %}
+                </div>
+                <div class="text-muted small">
+                    <p class="mb-1"><i class="fas fa-envelope me-1"></i>{{ user.email }}</p>
+                    <p class="mb-0">
+                        <i class="fas fa-calendar me-1"></i>
+                        注册于 {{ user.created_at.strftime('%Y-%m-%d') }}
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 快捷操作 -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="fas fa-tools me-2"></i>快捷操作
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('main.index') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-home me-2"></i>返回仪表板
+                    </a>
+                    {% if current_user.has_role('student') %}
+                    <a href="{{ url_for('analysis.warning_analysis') }}" class="btn btn-outline-warning">
+                        <i class="fas fa-bell me-2"></i>查看预警
+                    </a>
+                    {% endif %}
+                    <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger">
+                        <i class="fas fa-sign-out-alt me-2"></i>退出登录
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 编辑表单 -->
+    <div class="col-xl-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-edit me-2"></i>编辑资料
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('auth.profile') }}" class="needs-validation" novalidate>
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="username" class="form-label">
+                                用户名
+                            </label>
+                            <input type="text" class="form-control" id="username" name="username" 
+                                   value="{{ user.username }}" disabled>
+                            <small class="text-muted">用户名不可修改</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="name" class="form-label">
+                                <span class="text-danger">*</span> 姓名
+                            </label>
+                            <input type="text" class="form-control" id="name" name="name" 
+                                   value="{{ user.name }}" placeholder="请输入姓名" required>
+                            <div class="invalid-feedback">
+                                请输入姓名
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <label for="email" class="form-label">
+                                <span class="text-danger">*</span> 邮箱
+                            </label>
+                            <input type="email" class="form-control" id="email" name="email" 
+                                   value="{{ user.email }}" placeholder="请输入邮箱地址" required>
+                            <div class="invalid-feedback">
+                                请输入有效的邮箱地址
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card bg-light mb-4">
+                        <div class="card-header py-2">
+                            <h6 class="mb-0">
+                                <i class="fas fa-key me-2"></i>修改密码
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row mb-3">
+                                <div class="col-md-12">
+                                    <label for="old_password" class="form-label">
+                                        原密码
+                                    </label>
+                                    <input type="password" class="form-control" id="old_password" name="old_password" 
+                                           placeholder="请输入原密码（修改密码时需要）">
+                                    <small class="text-muted">
+                                        如需修改密码，请先输入原密码
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label for="new_password" class="form-label">
+                                        新密码
+                                    </label>
+                                    <input type="password" class="form-control" id="new_password" name="new_password" 
+                                           placeholder="请输入新密码">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="confirm_new_password" class="form-label">
+                                        确认新密码
+                                    </label>
+                                    <input type="password" class="form-control" id="confirm_new_password" 
+                                           name="confirm_new_password" placeholder="请再次输入新密码">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info mb-4">
+                        <h6 class="alert-heading"><i class="fas fa-info-circle me-2"></i>提示</h6>
+                        <ul class="mb-0 small">
+                            <li>用户名创建后不可修改</li>
+                            <li>修改密码时需要验证原密码</li>
+                            <li>建议使用包含字母、数字和特殊字符的强密码</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-12 text-end">
+                            <button type="reset" class="btn btn-outline-secondary me-2">
+                                <i class="fas fa-undo me-2"></i>重置
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>保存修改
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- 账户安全 -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="fas fa-shield-alt me-2"></i>账户安全
+            </div>
+            <div class="card-body">
+                <div class="row align-items-center mb-3">
+                    <div class="col-8">
+                        <h6 class="mb-1">登录密码</h6>
+                        <p class="text-muted small mb-0">用于登录系统，建议定期更换</p>
+                    </div>
+                    <div class="col-4 text-end">
+                        <span class="badge bg-success">已设置</span>
+                    </div>
+                </div>
+                <div class="row align-items-center mb-3">
+                    <div class="col-8">
+                        <h6 class="mb-1">绑定邮箱</h6>
+                        <p class="text-muted small mb-0">{{ user.email }}</p>
+                    </div>
+                    <div class="col-4 text-end">
+                        <span class="badge bg-success">已绑定</span>
+                    </div>
+                </div>
+                <div class="row align-items-center">
+                    <div class="col-8">
+                        <h6 class="mb-1">最后登录</h6>
+                        <p class="text-muted small mb-0">
+                            上次密码修改：{{ user.updated_at.strftime('%Y-%m-%d %H:%M') if user.updated_at else '未知' }}
+                        </p>
+                    </div>
+                    <div class="col-4 text-end">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 密码确认验证
+    document.getElementById('confirm_new_password').addEventListener('input', function() {
+        var password = document.getElementById('new_password').value;
+        var confirm_password = this.value;
+        
+        if (password !== confirm_password && confirm_password !== '') {
+            this.setCustomValidity('两次输入的密码不一致');
+        } else {
+            this.setCustomValidity('');
+        }
+    });
+    
+    // 如果新密码不为空，原密码必填
+    document.getElementById('new_password').addEventListener('input', function() {
+        var old_password = document.getElementById('old_password');
+        if (this.value !== '') {
+            old_password.required = true;
+        } else {
+            old_password.required = false;
+        }
+    });
+</script>
+{% endblock %}
