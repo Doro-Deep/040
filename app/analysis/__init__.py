@@ -3,7 +3,7 @@
 提供成绩趋势分析、挂科风险预警、学习时长统计、知识点掌握度评估等功能
 """
 
-from flask import Blueprint, render_template, request, jsonify, flash, send_from_directory, current_app
+from flask import Blueprint, render_template, redirect, url_for, request, jsonify, flash, send_from_directory, current_app
 from flask_login import login_required, current_user
 from app import db
 from app.models import (Student, Course, Grade, Attendance, WarningRecord, 
@@ -16,7 +16,9 @@ from app.utils.analysis import (
     analyze_study_duration,
     analyze_knowledge_mastery,
     generate_grade_distribution,
-    generate_course_comparison
+    generate_course_comparison,
+    get_teacher_courses,
+    get_teacher_students
 )
 from app.utils.report_generator import generate_student_report, generate_course_report, generate_warning_report
 from datetime import datetime, timedelta
@@ -166,7 +168,6 @@ def warning_analysis():
     预警分析页面
     """
     if current_user.role == 'student':
-        # 学生只能看自己的预警
         student = Student.query.filter_by(user_id=current_user.id).first()
         if student:
             warnings = WarningRecord.query.filter_by(student_id=student.id).order_by(
@@ -175,7 +176,6 @@ def warning_analysis():
         else:
             warnings = []
         
-        # 统计
         high_count = sum(1 for w in warnings if w.warning_level == 'high' and not w.is_resolved)
         medium_count = sum(1 for w in warnings if w.warning_level == 'medium' and not w.is_resolved)
         low_count = sum(1 for w in warnings if w.warning_level == 'low' and not w.is_resolved)
@@ -186,7 +186,6 @@ def warning_analysis():
                               medium_count=medium_count,
                               low_count=low_count)
     else:
-        # 管理员和教师查看所有预警
         page = request.args.get('page', 1, type=int)
         per_page = 20
         
@@ -194,29 +193,73 @@ def warning_analysis():
         warning_type = request.args.get('type', '')
         is_resolved = request.args.get('resolved', '')
         
+        teacher_course_ids = get_teacher_courses(current_user)
+        teacher_student_ids = get_teacher_students(current_user, teacher_course_ids)
+        
         query = WarningRecord.query
         
-        if warning_level:
-            query = query.filter_by(warning_level=warning_level)
-        if warning_type:
-            query = query.filter_by(warning_type=warning_type)
-        if is_resolved == 'yes':
-            query = query.filter_by(is_resolved=True)
-        elif is_resolved == 'no':
-            query = query.filter_by(is_resolved=False)
+        if teacher_student_ids is not None:
+            if not teacher_student_ids:
+                warnings = []
+                pagination = None
+            else:
+                query = query.filter(WarningRecord.student_id.in_(teacher_student_ids))
+                
+                if warning_level:
+                    query = query.filter_by(warning_level=warning_level)
+                if warning_type:
+                    query = query.filter_by(warning_type=warning_type)
+                if is_resolved == 'yes':
+                    query = query.filter_by(is_resolved=True)
+                elif is_resolved == 'no':
+                    query = query.filter_by(is_resolved=False)
+                
+                pagination = query.order_by(WarningRecord.created_at.desc()).paginate(
+                    page=page, per_page=per_page, error_out=False
+                )
+                warnings = pagination.items
+        else:
+            if warning_level:
+                query = query.filter_by(warning_level=warning_level)
+            if warning_type:
+                query = query.filter_by(warning_type=warning_type)
+            if is_resolved == 'yes':
+                query = query.filter_by(is_resolved=True)
+            elif is_resolved == 'no':
+                query = query.filter_by(is_resolved=False)
+            
+            pagination = query.order_by(WarningRecord.created_at.desc()).paginate(
+                page=page, per_page=per_page, error_out=False
+            )
+            warnings = pagination.items
         
-        pagination = query.order_by(WarningRecord.created_at.desc()).paginate(
-            page=page, per_page=per_page, error_out=False
-        )
-        warnings = pagination.items
+        if teacher_student_ids is not None:
+            if teacher_student_ids:
+                high_count = WarningRecord.query.filter(
+                    WarningRecord.student_id.in_(teacher_student_ids),
+                    WarningRecord.warning_level == 'high',
+                    WarningRecord.is_resolved == False
+                ).count()
+                medium_count = WarningRecord.query.filter(
+                    WarningRecord.student_id.in_(teacher_student_ids),
+                    WarningRecord.warning_level == 'medium',
+                    WarningRecord.is_resolved == False
+                ).count()
+                low_count = WarningRecord.query.filter(
+                    WarningRecord.student_id.in_(teacher_student_ids),
+                    WarningRecord.warning_level == 'low',
+                    WarningRecord.is_resolved == False
+                ).count()
+            else:
+                high_count = 0
+                medium_count = 0
+                low_count = 0
+        else:
+            high_count = WarningRecord.query.filter_by(warning_level='high', is_resolved=False).count()
+            medium_count = WarningRecord.query.filter_by(warning_level='medium', is_resolved=False).count()
+            low_count = WarningRecord.query.filter_by(warning_level='low', is_resolved=False).count()
         
-        # 统计
-        high_count = WarningRecord.query.filter_by(warning_level='high', is_resolved=False).count()
-        medium_count = WarningRecord.query.filter_by(warning_level='medium', is_resolved=False).count()
-        low_count = WarningRecord.query.filter_by(warning_level='low', is_resolved=False).count()
-        
-        # 运行风险分析
-        risk_students = analyze_fail_risk()
+        risk_students = analyze_fail_risk(student_ids=teacher_student_ids)
         
         return render_template('analysis/warning_analysis.html',
                               warnings=warnings,
@@ -274,24 +317,28 @@ def study_duration_analysis():
     学习时长统计页面
     """
     if current_user.role == 'student':
-        # 学生查看自己的学习时长
         student = Student.query.filter_by(user_id=current_user.id).first()
         if not student:
             flash('您的学生信息尚未完善。', 'warning')
             return render_template('analysis/study_duration.html')
         
-        # 获取学习时长数据
         duration_data = analyze_study_duration(student_id=student.id)
         
         return render_template('analysis/student_study_duration.html',
                               duration_data=duration_data,
                               student=student)
     else:
-        # 管理员和教师查看整体统计
-        courses = Course.query.all()
+        teacher_course_ids = get_teacher_courses(current_user)
         
-        # 默认统计
-        duration_stats = analyze_study_duration()
+        if teacher_course_ids is None:
+            courses = Course.query.all()
+        else:
+            if teacher_course_ids:
+                courses = Course.query.filter(Course.id.in_(teacher_course_ids)).all()
+            else:
+                courses = []
+        
+        duration_stats = analyze_study_duration(user=current_user)
         
         return render_template('analysis/study_duration.html',
                               courses=courses,
@@ -308,10 +355,31 @@ def study_duration_api():
     start_date = request.args.get('start_date')
     end_date = request.args.get('end_date')
     
+    teacher_course_ids = get_teacher_courses(current_user)
+    
+    if teacher_course_ids is not None and not teacher_course_ids:
+        return jsonify({
+            'total_duration_minutes': 0,
+            'total_duration_hours': 0,
+            'days_count': 0,
+            'avg_daily_duration_minutes': 0,
+            'avg_daily_duration_hours': 0,
+            'daily_stats': {},
+            'course_stats': []
+        })
+    
+    if course_id and teacher_course_ids is not None:
+        if course_id not in teacher_course_ids:
+            flash('您没有权限访问此课程的数据。', 'danger')
+            return jsonify({
+                'error': '权限不足'
+            }), 403
+    
     duration_data = analyze_study_duration(
         course_id=course_id,
         start_date=start_date,
-        end_date=end_date
+        end_date=end_date,
+        user=current_user
     )
     
     return jsonify(duration_data)
@@ -325,21 +393,26 @@ def knowledge_analysis():
     知识点掌握度评估页面
     """
     if current_user.role == 'student':
-        # 学生查看自己的知识点掌握情况
         student = Student.query.filter_by(user_id=current_user.id).first()
         if not student:
             flash('您的学生信息尚未完善。', 'warning')
             return render_template('analysis/knowledge.html')
         
-        # 获取知识点掌握数据
         mastery_data = analyze_knowledge_mastery(student_id=student.id)
         
         return render_template('analysis/student_knowledge.html',
                               mastery_data=mastery_data,
                               student=student)
     else:
-        # 管理员和教师查看整体统计
-        courses = Course.query.all()
+        teacher_course_ids = get_teacher_courses(current_user)
+        
+        if teacher_course_ids is None:
+            courses = Course.query.all()
+        else:
+            if teacher_course_ids:
+                courses = Course.query.filter(Course.id.in_(teacher_course_ids)).all()
+            else:
+                courses = []
         
         return render_template('analysis/knowledge_analysis.html',
                               courses=courses)
@@ -353,7 +426,31 @@ def knowledge_api():
     """
     course_id = request.args.get('course_id', type=int)
     
-    mastery_data = analyze_knowledge_mastery(course_id=course_id)
+    teacher_course_ids = get_teacher_courses(current_user)
+    
+    if teacher_course_ids is not None and not teacher_course_ids:
+        return jsonify({
+            'course_mastery': [],
+            'overall_avg_mastery': 0,
+            'level_distribution': {
+                '熟练掌握': 0,
+                '基本掌握': 0,
+                '初步掌握': 0,
+                '未掌握': 0
+            },
+            'total_knowledge_points': 0
+        })
+    
+    if course_id and teacher_course_ids is not None:
+        if course_id not in teacher_course_ids:
+            return jsonify({
+                'error': '权限不足'
+            }), 403
+    
+    mastery_data = analyze_knowledge_mastery(
+        course_id=course_id,
+        user=current_user
+    )
     
     return jsonify(mastery_data)
 
@@ -366,8 +463,19 @@ def reports():
     """
     报表生成页面
     """
-    courses = Course.query.all()
-    students = Student.query.all()
+    teacher_course_ids = get_teacher_courses(current_user)
+    
+    if teacher_course_ids is None:
+        courses = Course.query.all()
+        students = Student.query.all()
+    else:
+        if teacher_course_ids:
+            courses = Course.query.filter(Course.id.in_(teacher_course_ids)).all()
+            student_ids = get_teacher_students(current_user, teacher_course_ids)
+            students = Student.query.filter(Student.id.in_(student_ids)).all() if student_ids else []
+        else:
+            courses = []
+            students = []
     
     return render_template('analysis/reports.html',
                           courses=courses,
@@ -381,6 +489,16 @@ def generate_student_report_view(student_id):
     生成学生个人分析报表
     """
     student = Student.query.get_or_404(student_id)
+    
+    if not current_user.has_role('admin'):
+        teacher_course_ids = get_teacher_courses(current_user)
+        teacher_student_ids = get_teacher_students(current_user, teacher_course_ids)
+        
+        if teacher_student_ids is None:
+            pass
+        elif student_id not in teacher_student_ids:
+            flash('您没有权限查看此学生的报表。', 'danger')
+            return redirect(url_for('analysis.reports'))
     
     try:
         file_path, filename = generate_student_report(student_id)
@@ -403,6 +521,13 @@ def generate_course_report_view(course_id):
     """
     course = Course.query.get_or_404(course_id)
     
+    if not current_user.has_role('admin'):
+        teacher_course_ids = get_teacher_courses(current_user)
+        
+        if teacher_course_ids is not None and course_id not in teacher_course_ids:
+            flash('您没有权限查看此课程的报表。', 'danger')
+            return redirect(url_for('analysis.reports'))
+    
     try:
         file_path, filename = generate_course_report(course_id)
         
@@ -422,8 +547,11 @@ def generate_warning_report_view():
     """
     生成预警分析报表
     """
+    teacher_course_ids = get_teacher_courses(current_user)
+    teacher_student_ids = get_teacher_students(current_user, teacher_course_ids)
+    
     try:
-        file_path, filename = generate_warning_report()
+        file_path, filename = generate_warning_report(student_ids=teacher_student_ids)
         
         return send_from_directory(
             current_app.config['REPORT_FOLDER'],

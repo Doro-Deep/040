@@ -383,9 +383,12 @@ def generate_course_report(course_id):
     
     return file_path, filename
 
-def generate_warning_report():
+def generate_warning_report(student_ids=None):
     """
     生成预警分析报表
+    
+    参数:
+        student_ids: 学生ID列表（可选，用于权限过滤）
     
     返回:
         (文件路径, 文件名)
@@ -394,8 +397,16 @@ def generate_warning_report():
     filename = generate_filename('warning_report')
     file_path = os.path.join(report_folder, filename)
     
-    # 获取所有预警记录
-    warnings = WarningRecord.query.order_by(WarningRecord.created_at.desc()).all()
+    query = WarningRecord.query
+    
+    if student_ids is not None:
+        if not student_ids:
+            warnings = []
+        else:
+            query = query.filter(WarningRecord.student_id.in_(student_ids))
+            warnings = query.order_by(WarningRecord.created_at.desc()).all()
+    else:
+        warnings = WarningRecord.query.order_by(WarningRecord.created_at.desc()).all()
     
     # 统计数据
     total_count = len(warnings)

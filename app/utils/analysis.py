@@ -210,7 +210,58 @@ def analyze_attendance_rate(course_id=None, student_id=None, start_date=None, en
         'strict_attendance_rate': round(strict_attendance_rate, 2)
     }
 
-def analyze_fail_risk(threshold_score=60, threshold_attendance=0.7, threshold_homework=0.6):
+def get_teacher_courses(user):
+    """
+    获取教师教授的课程列表
+    基于 Course.teacher_name 匹配 User.name
+    
+    参数:
+        user: 当前用户对象
+    
+    返回:
+        课程ID列表，如果是管理员则返回None（表示所有课程）
+    """
+    if user.has_role('admin'):
+        return None
+    
+    if user.has_role('teacher'):
+        courses = Course.query.filter_by(teacher_name=user.name).all()
+        return [course.id for course in courses]
+    
+    return []
+
+def get_teacher_students(user, course_ids=None):
+    """
+    获取教师有权限查看的学生列表
+    通过选课记录关联课程和学生
+    
+    参数:
+        user: 当前用户对象
+        course_ids: 课程ID列表（可选，不传则自动获取）
+    
+    返回:
+        学生ID列表，如果是管理员则返回None（表示所有学生）
+    """
+    if user.has_role('admin'):
+        return None
+    
+    if course_ids is None:
+        course_ids = get_teacher_courses(user)
+    
+    if not course_ids:
+        return []
+    
+    enrollments = Enrollment.query.filter(Enrollment.course_id.in_(course_ids)).all()
+    student_ids = [e.student_id for e in enrollments]
+    
+    grades = Grade.query.filter(Grade.course_id.in_(course_ids)).all()
+    for grade in grades:
+        if grade.student_id not in student_ids:
+            student_ids.append(grade.student_id)
+    
+    return student_ids
+
+def analyze_fail_risk(threshold_score=60, threshold_attendance=0.7, threshold_homework=0.6, user=None, course_ids=None, student_ids=None):
     """
     分析挂科风险
     基于成绩、出勤率、作业完成率综合评估
@@ -219,12 +270,26 @@ def analyze_fail_risk(threshold_score=60, threshold_attendance=0.7, threshold_ho
         threshold_score: 成绩阈值（默认60分）
         threshold_attendance: 出勤率阈值（默认70%）
         threshold_homework: 作业完成率阈值（默认60%）
+        user: 当前用户对象（用于权限过滤）
+        course_ids: 课程ID列表（可选）
+        student_ids: 学生ID列表（可选，用于权限过滤）
     
     返回:
         包含风险学生列表的字典
     """
-    # 获取所有有成绩记录的学生
-    students = Student.query.all()
+    query = Student.query
+    
+    if student_ids is not None:
+        if not student_ids:
+            return {
+                'high_risk': [],
+                'medium_risk': [],
+                'low_risk': [],
+                'total_at_risk': 0
+            }
+        query = query.filter(Student.id.in_(student_ids))
+    
+    students = query.all()
     
     risk_students = []
     
@@ -320,7 +385,7 @@ def analyze_fail_risk(threshold_score=60, threshold_attendance=0.7, threshold_ho
         'total_at_risk': len(risk_students)
     }
 
-def analyze_study_duration(student_id=None, course_id=None, start_date=None, end_date=None):
+def analyze_study_duration(student_id=None, course_id=None, start_date=None, end_date=None, user=None, course_ids=None):
     """
     分析学习时长
     基于签到记录的时长统计
@@ -330,6 +395,8 @@ def analyze_study_duration(student_id=None, course_id=None, start_date=None, end
         course_id: 课程ID（可选）
         start_date: 开始日期（可选）
         end_date: 结束日期（可选）
+        user: 当前用户对象（用于权限过滤）
+        course_ids: 课程ID列表（可选，用于权限过滤）
     
     返回:
         包含学习时长统计的字典
@@ -338,8 +405,36 @@ def analyze_study_duration(student_id=None, course_id=None, start_date=None, end
     
     if student_id:
         query = query.filter_by(student_id=student_id)
+    
     if course_id:
         query = query.filter_by(course_id=course_id)
+    elif course_ids is not None:
+        if not course_ids:
+            return {
+                'total_duration_minutes': 0,
+                'total_duration_hours': 0,
+                'days_count': 0,
+                'avg_daily_duration_minutes': 0,
+                'avg_daily_duration_hours': 0,
+                'daily_stats': {},
+                'course_stats': []
+            }
+        query = query.filter(Attendance.course_id.in_(course_ids))
+    elif user and not user.has_role('admin'):
+        teacher_course_ids = get_teacher_courses(user)
+        if teacher_course_ids is not None and not teacher_course_ids:
+            return {
+                'total_duration_minutes': 0,
+                'total_duration_hours': 0,
+                'days_count': 0,
+                'avg_daily_duration_minutes': 0,
+                'avg_daily_duration_hours': 0,
+                'daily_stats': {},
+                'course_stats': []
+            }
+        if teacher_course_ids:
+            query = query.filter(Attendance.course_id.in_(teacher_course_ids))
+    
     if start_date:
         query = query.filter(Attendance.attendance_date >= start_date)
     if end_date:
@@ -397,28 +492,59 @@ def analyze_study_duration(student_id=None, course_id=None, start_date=None, end
         'course_stats': list(course_stats.values()) if course_stats else []
     }
 
-def analyze_knowledge_mastery(student_id=None, course_id=None):
+def analyze_knowledge_mastery(student_id=None, course_id=None, user=None, course_ids=None):
     """
     分析知识点掌握度
     
     参数:
         student_id: 学生ID（可选）
         course_id: 课程ID（可选）
+        user: 当前用户对象（用于权限过滤）
+        course_ids: 课程ID列表（可选，用于权限过滤）
     
     返回:
         包含知识点掌握度数据的字典
     """
     query = db.session.query(KnowledgeMastery, KnowledgePoint, Student)
     
-    # 关联表
     query = query.join(KnowledgePoint, KnowledgeMastery.knowledge_point_id == KnowledgePoint.id)
     query = query.join(Student, KnowledgeMastery.student_id == Student.id)
     
-    # 应用过滤条件
     if student_id:
         query = query.filter(KnowledgeMastery.student_id == student_id)
+    
     if course_id:
         query = query.filter(KnowledgePoint.course_id == course_id)
+    elif course_ids is not None:
+        if not course_ids:
+            return {
+                'course_mastery': [],
+                'overall_avg_mastery': 0,
+                'level_distribution': {
+                    '熟练掌握': 0,
+                    '基本掌握': 0,
+                    '初步掌握': 0,
+                    '未掌握': 0
+                },
+                'total_knowledge_points': 0
+            }
+        query = query.filter(KnowledgePoint.course_id.in_(course_ids))
+    elif user and not user.has_role('admin'):
+        teacher_course_ids = get_teacher_courses(user)
+        if teacher_course_ids is not None and not teacher_course_ids:
+            return {
+                'course_mastery': [],
+                'overall_avg_mastery': 0,
+                'level_distribution': {
+                    '熟练掌握': 0,
+                    '基本掌握': 0,
+                    '初步掌握': 0,
+                    '未掌握': 0
+                },
+                'total_knowledge_points': 0
+            }
+        if teacher_course_ids:
+            query = query.filter(KnowledgePoint.course_id.in_(teacher_course_ids))
     
     results = query.all()
     
